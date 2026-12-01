@@ -79,6 +79,14 @@ Category and seller rankings use single-category or single-seller orders with at
 
 Requirements: **Python 3.11–3.14**, **Docker Desktop**, and **Node.js 20.19+ or 22.12+**. Open this repository in VS Code and use **Terminal → New Terminal**. The commands below assume macOS or a Unix-like shell.
 
+If the Python environment, MySQL database, and frontend dependencies are already set up, start everything with:
+
+```bash
+./start-local.sh
+```
+
+Do not run `bash` after activating the Python environment. VS Code already opens a zsh terminal on macOS. The script refreshes the analysis and prints the dashboard URL, usually `http://127.0.0.1:5173/`. If that port is busy, Vite automatically prints another one.
+
 1. Install Python dependencies and start MySQL.
 
    ```bash

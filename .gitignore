@@ -9,3 +9,4 @@ dashboard/node_modules/
 dashboard/dist/
 dashboard/public/analysis.json
 .pnpm-store/
+.tools/
