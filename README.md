@@ -1,152 +1,98 @@
-# Xeta · E-commerce customer satisfaction analysis
+# Xeta — Customer satisfaction in e-commerce
 
-Xeta is a first-semester project using MySQL, Python and React to investigate
-how delivery delays, product categories and sellers relate to customer reviews
-in e-commerce. The dashboard visualizes the analysis and lets visitors inspect
-historical example orders. The repeatable pipeline also exports CSV summaries
-that open in Excel.
+An independent data analysis project using **MySQL, Python, and React** to study how delivery timing, product categories, and sellers relate to customer reviews. It combines a reproducible SQL-to-Python pipeline, an HTML report with Excel-compatible CSV exports, and a simple dashboard for exploring historical orders.
 
-## Results
+> **Scope:** This is an analysis of the public Olist dataset, not a live order-tracking service. The dashboard searches a small set of historical examples. Practice ratings are saved only in your browser and never enter the analysis.
 
-The source contains 99,441 orders. The analysis uses 95,824 delivered orders
-with usable dates, item data and a review. Late orders received 1–2 stars
-62.4% of the time, versus 9.3% for orders delivered on time or early. In a
-test on later orders, adding delivery lateness increased the logistic model's
-ROC AUC from 0.616 to 0.696. These are associations in historical data.
-Delivery lateness is known after purchase, so the second model is an
-explanatory comparison.
+## Findings
+
+| Measure | Result |
+| --- | ---: |
+| Source orders | 99,441 |
+| Eligible delivered orders with valid dates, items, and a review | 95,824 |
+| Orders arriving on time or early | 93.3% |
+| 1–2 star rate, on time or early | 9.3% |
+| 1–2 star rate, late | 62.4% |
+
+The low-rating rate rises with longer delays: **32.1%** for 1–3 days late, **67.7%** for 4–7 days late, and **79.3%** for 8 or more days late. This supports a practical recommendation: monitor delivery delays alongside low ratings, and investigate categories and sellers with sufficient order volume before deciding where to intervene.
+
+A logistic regression trained on earlier orders and tested on **19,180 later orders** achieved ROC AUC **0.616** using category, seller, item count, price, and freight. Adding observed delivery lateness raised it to **0.696**. This is an **explanatory comparison**: delivery timing is known after purchase. The data is observational, so neither the rate difference nor the model establishes causation.
 
 ## Screenshots
 
-### Order search
+| Overview | Analysis |
+| --- | --- |
+| ![Xeta dashboard overview](docs/screenshots/xeta-overview.jpg) | ![Delivery timing and rating charts](docs/screenshots/xeta-analysis.jpg) |
 
-![Xeta overview and example order search](docs/screenshots/xeta-overview.jpg)
+![Historical order timeline and practice rating](docs/screenshots/xeta-order-example.jpg)
 
-### Delivery timeline and ratings
+## How it works
 
-![An example order with delivery milestones and a practice rating form](docs/screenshots/xeta-order-example.jpg)
+```text
+Olist CSV files → MySQL tables → one-row-per-order SQL query → Python analysis
+                                                        ├→ HTML report + CSV summaries
+                                                        └→ React dashboard data
+```
 
-### Delivery insights
+The source is the [Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), covering anonymized orders from 2016–2018. Product names are absent, so the dashboard shows product **categories**. The project imports five CSV tables. SQL aggregates line items and chooses the latest valid review before joining them to orders; this prevents multi-item orders or multiple reviews from multiplying records. Python applies eligibility checks, defines a late order as delivery **after the promised calendar date**, calculates grouped rates, and evaluates the models with a chronological train/test split beginning **2018-05-27** for the test period.
 
-![Xeta charts for delivery timing, ratings, product categories and model results](docs/screenshots/xeta-analysis.jpg)
+Category and seller rankings use single-category or single-seller orders with at least **100 orders** in a group. Their rates are descriptive; group mix and other unmeasured factors may explain part of a difference. Missing or invalid records are excluded from the analysis cohort. The dashboard's example orders are a small sample and do not represent the full dataset.
 
-## About the data
+## Reproduce in VS Code
 
-The [Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
-contains anonymized orders from 2016–2018. Product names are not available in
-the data, so the interface displays product categories.
+Requirements: **Python 3.11–3.14**, **Docker Desktop**, and **Node.js 20.19+ or 22.12+**. Open this repository in VS Code and use **Terminal → New Terminal**. The commands below assume macOS or a Unix-like shell.
 
-MySQL joins orders, items, products, categories and reviews. The SQL aggregates
-items before joining and selects one review per order, preventing multi-item
-orders from inflating metrics. Python filters records with missing or invalid
-values, defines lateness by the promised calendar date, calculates category
-and seller rates, and trains logistic regression using a chronological split.
-The HTML report and CSV files provide an independent view of the results.
-
-## Run from VS Code on macOS
-
-Open the project folder in VS Code, then open **Terminal → New Terminal**.
-Use Python 3.11–3.14. For a fresh setup, install and start Docker Desktop
-before the database step.
-
-1. Create a Python environment and install the dependencies.
+1. Install Python dependencies and start MySQL.
 
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
    python -m pip install -r requirements.txt
-   ```
-
-2. Start a local MySQL database with Docker Compose. If a MySQL instance is
-   already listening on port 3307 for this project, use that instance and
-   check the settings in `.env.example`.
-
-   ```bash
    cp -n .env.example .env
    docker compose up -d --wait
    ```
 
-   With a different existing MySQL instance, create a dedicated database and
-   give the project user privileges on that database. Set the connection
-   details in `.env`. The importer recreates its five `olist_*` tables
-   each time it runs.
-
-3. Download and unpack the dataset.
+2. Download the public dataset and run the pipeline.
 
    ```bash
    mkdir -p data/raw
    curl -fL https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce -o data/olist.zip
    unzip -n data/olist.zip -d data/raw
+   python analyze.py
    ```
 
-   If Kaggle prompts for sign-in, download the ZIP from the dataset page and
-   extract it into `data/raw`.
+   If Kaggle requires sign-in, download the ZIP from the dataset page and extract its CSVs into `data/raw`. A subsequent run can skip the import with `python analyze.py --reuse-db`. The import recreates the five `olist_*` tables, so use the dedicated local database from `compose.yaml`.
 
-4. Build and view the report.
+3. Open the report or React dashboard in separate terminals.
 
    ```bash
-   python analyze.py
    python -m http.server 8000 --bind 127.0.0.1 --directory reports
    ```
 
-   Open [the local report](http://127.0.0.1:8000/) in your browser. Stop the
-   report server with **Ctrl+C**. After the first import you can rebuild the
-   report with `python analyze.py --reuse-db`. Use `docker compose stop`
-   to stop the Docker database while keeping its imported data.
+   Open [the report](http://127.0.0.1:8000/) to inspect detailed rankings and download `category_summary.csv` or `seller_summary.csv` for Excel. For the dashboard, run:
 
-## Run the React dashboard
+   ```bash
+   cd dashboard
+   npm install
+   npm run dev
+   ```
 
-Try order `35A972D7`, or type `elec` to see the Electronics suggestion.
-You can use the short number from the order list or copy the full number from
-the delivery timeline. The tracker covers a historical sample. Practice ratings
-and comments are stored in the current browser.
+   Open the local URL printed by Vite, usually [localhost:5173](http://localhost:5173/). Search an example such as **#35A972D7**, type **elec** for a category suggestion, or browse the example list. Run `npm run build` in `dashboard/` to verify the production build. Stop the local servers with **Ctrl+C** and MySQL with `docker compose stop`.
 
-Use Node.js 20.19+ or 22.12+. From the project root, after running the Python
-analysis above, open a second VS Code terminal and run:
+## Repository guide
 
-```bash
-cd dashboard
-npm install
-npm run dev
-```
+| File | Purpose |
+| --- | --- |
+| `database.py` | Loads source CSVs into MySQL and configures the connection. |
+| `orders.sql` | Produces the order-level analytical dataset. |
+| `analyze.py` | Cleans data, measures rates, evaluates models, and exports dashboard data. |
+| `report.py` | Renders the HTML report and links to Excel-compatible CSV summaries. |
+| `dashboard/src/` | React dashboard and styles. |
 
-Open [localhost:5173](http://localhost:5173/). Use `npm run build` in the
-same directory to create a production build. The Python pipeline writes
-`dashboard/public/analysis.json` with up to six historical examples per
-status and aggregate chart data. Run `python analyze.py` once if your database
-was imported before the approval and shipping timestamps were added. Rerun
-`python analyze.py --reuse-db` after updating the database, then refresh
-the dashboard. Rebuild if you are serving the production build.
+The raw dataset, generated reports and dashboard JSON, database files, virtual environment, and local `.env` credentials are ignored by Git. Run `python analyze.py` before starting the dashboard in a fresh clone.
 
-## Read the code
+## Possible extensions
 
-- `database.py` imports the CSVs and configures the MySQL connection.
-- `orders.sql` groups items and picks the latest valid review before joining.
-- `analyze.py` creates the analysis cohort, calculates group rates and tests
-  logistic regression on later orders.
-- `report.py` generates `reports/index.html`.
-- `dashboard/src/main.jsx` renders the Xeta dashboard and example order tracker.
-
-Low ratings are 1 or 2 stars. Late delivery means arrival after the promised
-calendar date. The sample includes delivered orders with valid dates, items
-and a review. Rankings cover single-category or single-seller orders with
-at least 100 orders per group. Odds ratios describe associations in this
-dataset. Delivery timing is available after purchase.
-
-## Push changes to GitHub
-
-The configured remote for this workspace is
-[Zeeee08/Xeta](https://github.com/Zeeee08/Xeta).
-Run the following in the VS Code terminal after signing in to GitHub.
-
-```bash
-git status
-git remote -v
-git add .gitignore .env.example compose.yaml requirements.txt database.py orders.sql analyze.py report.py README.md dashboard docs/screenshots
-git diff --cached --stat
-git commit -m "Improve Xeta customer satisfaction analysis"
-git push -u origin main
-```
-
-The raw dataset, generated reports, local database files, virtual environment
-and `.env` credentials are ignored by Git.
+- Schedule the pipeline and compare each new cohort with the historical baseline.
+- Add an Excel workbook or Power Query view that refreshes from the generated CSVs.
+- Explore a grounded AI summary of the report only after the underlying metrics and data checks are stable.

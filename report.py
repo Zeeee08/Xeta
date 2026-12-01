@@ -36,36 +36,36 @@ def write_report(output, raw_count, orders, timing, delays, categories, sellers,
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Delivery delays and customer reviews | Olist analysis</title>
+<title>Xeta | Delivery delays and customer reviews</title>
 <style>
 * {{ box-sizing: border-box }}
-body {{ margin: 0; background: #f4f4ed; color: #182b26; font: 16px/1.55 system-ui, sans-serif }}
+body {{ margin: 0; background: #f4f7fb; color: #040F49; font: 16px/1.55 system-ui, sans-serif }}
 main {{ max-width: 1080px; padding: 48px 24px; margin: auto }}
-header {{ border-top: 5px solid #286453; padding-top: 18px }}
+header {{ border-top: 5px solid #006BDF; padding-top: 18px }}
 h1 {{ font: 700 clamp(2.3rem, 6vw, 4.2rem)/1 Georgia, serif; margin: 12px 0 }}
 h2 {{ font: 700 1.65rem Georgia, serif; margin: 0 0 12px }}
 p {{ max-width: 74ch }}
-.eyebrow {{ color: #286453; font-weight: 700 }}
+.eyebrow {{ color: #006BDF; font-weight: 700 }}
 .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); gap: 16px }}
 .metrics {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px }}
-.metric, section {{ background: white; border: 1px solid #d5ded6; border-radius: 12px; padding: 20px }}
-.metric strong {{ display: block; font-size: 1.8rem; color: #20634f }}
+.metric, section {{ background: white; border: 1px solid #dce5f1; border-radius: 12px; padding: 20px }}
+.metric strong {{ display: block; font-size: 1.8rem; color: #006BDF }}
 section {{ margin-top: 16px }}
 .bar-row {{ display: grid; grid-template-columns: 160px minmax(25px, 1fr) 56px; gap: 8px; align-items: center; margin: 9px 0 }}
-.track {{ height: 12px; border-radius: 20px; background: #edf2eb; overflow: hidden }}
-.track div {{ height: 100%; background: #348069; border-radius: 20px }}
-small {{ color: #475b51 }}
+.track {{ height: 12px; border-radius: 20px; background: #e8eff8; overflow: hidden }}
+.track div {{ height: 100%; background: #006BDF; border-radius: 20px }}
+small {{ color: #4b5c75 }}
 table {{ border-collapse: collapse; width: 100% }}
 .scroll {{ overflow: auto }}
-th, td {{ border-bottom: 1px solid #e1e9e3; padding: 7px; text-align: right }}
+th, td {{ border-bottom: 1px solid #dce5f1; padding: 7px; text-align: right }}
 th:first-child, td:first-child {{ text-align: left; overflow-wrap: anywhere }}
-a {{ color: #20634f }}
+a {{ color: #006BDF }}
 @media (max-width: 480px) {{ main {{ padding: 24px 12px }} .bar-row {{ grid-template-columns: 112px 1fr 48px; font-size: .85rem }} }}
 </style>
 </head>
 <body><main>
 <header>
-<div class="eyebrow">Independent data analysis · Olist marketplace</div>
+<div class="eyebrow">Xeta · Independent Olist data analysis</div>
 <h1>Delivery delays and customer reviews</h1>
 <p>Among reviewed, delivered orders, {late.low_rate:.1%} of late orders received 1–2 stars,
 compared with {on_time.low_rate:.1%} of orders that arrived on time or early.

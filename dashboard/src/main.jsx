@@ -14,7 +14,7 @@ const formatDate = (value, formatter = fullDate) => value ? formatter.format(new
 const percent = value => `${(value * 100).toFixed(1)}%`
 const categoryName = name => name === 'Unknown' ? 'Category unavailable'
   : name.replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase())
-const ratingKey = 'olist-demo-ratings-v1'
+const ratingKey = 'xeta-practice-ratings-v1'
 const pageSize = 5
 
 function Status({ status }) {
@@ -144,7 +144,7 @@ function RatingForm({ order, saved, saveRating }) {
 
   return <section className="rating" aria-labelledby="rating-title">
     <h3 id="rating-title">Delivery rating</h3>
-    <p>{order.originalRating === null ? 'No original customer rating.' : `Original customer rating: ${order.originalRating} out of 5 stars.`}</p>
+    <p>{order.originalRating === null ? 'No original customer rating.' : `Original customer rating: ${order.originalRating} out of 5 stars.`} Your practice rating does not change the analysis.</p>
     {delivered ? <form onSubmit={event => {
       event.preventDefault()
       if (stars && dirty) setMessage(saveRating(order.id, { stars, comment }) ? 'Your practice rating was saved.' : 'This browser could not save your rating.')
@@ -293,7 +293,7 @@ function Insights({ data }) {
     <div className="card methods-card">
       <h3>What the model adds</h3>
       <p>A logistic regression trained on earlier orders and tested on {number.format(data.model.testOrders)} later orders improved its ROC AUC from {data.model.detailsAuc.toFixed(3)} to {data.model.deliveryAuc.toFixed(3)} when delivery lateness was included. This measures association after delivery, not a causal effect or a prediction available at checkout.</p>
-      <p>SQL joins orders, items, products, categories, and reviews. Python cleans dates, calculates the metrics, and evaluates the model on a later time period. This repeatable pipeline replaces manual spreadsheet aggregation. The category and seller summaries can be opened as CSV files in Excel.</p>
+      <p><strong>Practical next step:</strong> monitor late delivery and low-rating rates together, then review categories and sellers with enough orders to investigate. The SQL and Python pipeline regenerates these summaries as Excel-compatible CSV files.</p>
     </div>
   </section>
 }
@@ -365,12 +365,12 @@ function App() {
       <section className="hero">
         <div className="hero-content">
           <h1>Customer satisfaction in e-commerce</h1>
-          <p>Explore how delivery performance and product categories relate to customer reviews, then inspect example order journeys.</p>
+          <p>Explore how delivery performance and product categories relate to customer reviews, then inspect historical example orders.</p>
           <OrderSearch orders={orders} query={query} onSearch={runSearch} onChange={value => {
             setQuery(value); setStatus(''); setPage(0)
           }} />
           <div className="search-help" id="order-search-help">
-            For a real purchase, look in your confirmation email or order history.
+            Search the historical examples below by order number or product category. This is a data exploration demo, not live tracking.
             {example && <div className="demo-links">
               <button className="search-example" onClick={() => runSearch(example)}>Try order #{example}</button>
               <a href="#orders">Browse demo orders</a>
@@ -406,7 +406,7 @@ function App() {
           {selectedOrder && <OrderDetails order={selectedOrder} saved={ratings[selectedOrder.id]} saveRating={saveRating} />}
         </div>
       </>}
-      <footer>Historical Olist orders, 2016–2018 · <a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce">Dataset source</a></footer>
+      <footer>Historical Olist orders, 2016–2018 · Example ratings stay in this browser · <a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce">Dataset source</a></footer>
     </main>
   </>
 }
