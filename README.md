@@ -1,4 +1,24 @@
-# Olist delivery delays and customer reviews
+# ParcelTrack
+
+ParcelTrack is a first-semester React project for exploring historical orders.
+Search by order number or product category, check the delivery timeline, and
+leave a practice rating. The insights charts summarize the original Olist data.
+
+## Screenshots
+
+### Order search
+
+![ParcelTrack search screen with an example order shortcut and delivery summary](docs/screenshots/parceltrack-overview.jpg)
+
+### Delivery timeline and ratings
+
+![A delivered order with dated milestones, a copyable order number, and a five-star rating form](docs/screenshots/parceltrack-tracking.jpg)
+
+### Delivery insights
+
+![Charts comparing late and on-time deliveries and showing the distribution of customer ratings](docs/screenshots/parceltrack-insights.jpg)
+
+## About the data
 
 This bachelor’s data analysis project asks whether delivery delays, product
 categories and sellers are associated with 1–2 star reviews. It uses the
@@ -59,6 +79,30 @@ before the database step.
    report with `python analyze.py --reuse-db`. Use `docker compose stop`
    to stop the Docker database while keeping its imported data.
 
+## Run the React order tracker
+
+Try order `35A972D7`, or type `elec` to see the Electronics suggestion.
+You can use the short number from the order list or copy the full number from
+the delivery timeline. The tracker covers a historical sample. Practice ratings
+and comments are stored in the current browser.
+
+Use Node.js 20.19+ or 22.12+. From the project root, after running the Python
+analysis above, open a second VS Code terminal and run:
+
+```bash
+cd dashboard
+npm install
+npm run dev
+```
+
+Open [localhost:5173](http://localhost:5173/). Use `npm run build` in the
+same directory to create a production build. The Python pipeline writes
+`dashboard/public/analysis.json` with up to six historical examples per
+status and aggregate chart data. Run `python analyze.py` once if your database
+was imported before the approval and shipping timestamps were added. Rerun
+`python analyze.py --reuse-db` after updating the database, then refresh
+the dashboard. Rebuild if you are serving the production build.
+
 ## Read the code
 
 - `database.py` imports the CSVs and configures the MySQL connection.
@@ -66,6 +110,7 @@ before the database step.
 - `analyze.py` creates the analysis cohort, calculates group rates and tests
   logistic regression on later orders.
 - `report.py` generates `reports/index.html`.
+- `dashboard/src/main.jsx` renders the order tracker and charts.
 
 Low ratings are 1 or 2 stars. Late delivery means arrival after the promised
 calendar date. The sample includes delivered orders with valid dates, items
@@ -82,7 +127,7 @@ Run the following in the VS Code terminal after signing in to GitHub.
 ```bash
 git status
 git remote -v
-git add .gitignore .env.example compose.yaml requirements.txt database.py orders.sql analyze.py report.py README.md
+git add .gitignore .env.example compose.yaml requirements.txt database.py orders.sql analyze.py report.py README.md dashboard docs/screenshots
 git diff --cached --stat
 git commit -m "Build Olist delivery and ratings analysis"
 git push -u origin main

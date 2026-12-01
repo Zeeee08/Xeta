@@ -5,3 +5,7 @@ data/
 reports/
 __pycache__/
 .DS_Store
+dashboard/node_modules/
+dashboard/dist/
+dashboard/public/analysis.json
+.pnpm-store/

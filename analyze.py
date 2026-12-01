@@ -1,6 +1,7 @@
 """Build an order-level analysis and evaluate a logistic regression."""
 
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
@@ -75,6 +76,49 @@ def fit_models(orders):
     }
 
 
+def export_dashboard(orders, clean):
+    """Export a small browsable set of public orders and full-dataset charts."""
+    status_labels = {
+        "created": "Preparing", "approved": "Preparing", "processing": "Preparing",
+        "invoiced": "Preparing", "shipped": "Shipped", "delivered": "Delivered",
+        "canceled": "Canceled", "unavailable": "Unavailable",
+    }
+    orders = orders.assign(tracking_status=orders["order_status"].map(status_labels).fillna("Unknown"))
+    sample = orders.sort_values(["purchased_at", "order_id"], ascending=[False, True]).copy()
+    sample["sample_rank"] = sample.groupby("tracking_status", sort=False).cumcount()
+    sample = sample.loc[sample["sample_rank"].lt(6)].sort_values("sample_rank", kind="stable")
+
+    def day(value):
+        return value.date().isoformat() if pd.notna(value) else None
+
+    tracking_orders = [{
+        "id": row.order_id,
+        "status": row.tracking_status,
+        "category": row.category if pd.notna(row.category) else "Unknown",
+        "items": int(row.item_count) if pd.notna(row.item_count) else None,
+        "price": float(row.total_price) if pd.notna(row.total_price) else None,
+        "purchased": day(row.purchased_at),
+        "approved": day(row.approved_at),
+        "shipped": day(row.shipped_at),
+        "delivered": day(row.delivered_at),
+        "estimated": day(row.estimated_at),
+        "originalRating": int(row.review_score) if pd.notna(row.review_score) else None,
+    } for row in sample.itertuples()]
+
+    data = {
+        "orders": tracking_orders,
+        "sourceOrders": len(orders),
+        "onTimeRate": 1 - float(clean["is_late"].mean()),
+        "averageRating": float(clean["review_score"].mean()),
+        "ratedOrders": len(clean),
+        "ratingCounts": [int(clean["review_score"].eq(score).sum()) for score in range(1, 6)],
+        "timingCounts": [int(clean["is_late"].eq(value).sum()) for value in (0, 1)],
+    }
+    target = ROOT / "dashboard" / "public" / "analysis.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(data, allow_nan=False), encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data" / "raw")
@@ -86,8 +130,10 @@ def main():
         if not args.reuse_db:
             import_tables(engine, args.data_dir)
         with engine.connect() as connection:
-            orders = pd.read_sql_query(text((ROOT / "orders.sql").read_text()), connection,
-                                       parse_dates=["purchased_at", "delivered_at", "estimated_at"])
+            orders = pd.read_sql_query(
+                text((ROOT / "orders.sql").read_text()), connection,
+                parse_dates=["purchased_at", "approved_at", "shipped_at", "delivered_at", "estimated_at"],
+            )
     finally:
         engine.dispose()
 
@@ -104,9 +150,11 @@ def main():
     output.mkdir(exist_ok=True)
     for name, table in (("category_summary", categories), ("seller_summary", sellers)):
         table.sort_values("low_rate", ascending=False).to_csv(output / f"{name}.csv")
-    report = write_report(output, len(orders), clean, compare_groups(clean, "is_late"),
-                          compare_groups(clean, "delay_group"), categories, sellers,
-                          fit_models(clean))
+    timing = compare_groups(clean, "is_late")
+    delays = compare_groups(clean, "delay_group")
+    model = fit_models(clean)
+    report = write_report(output, len(orders), clean, timing, delays, categories, sellers, model)
+    export_dashboard(orders, clean)
     print(f"Analyzed {len(clean):,} of {len(orders):,} orders.")
     print(f"Report: {report}")
 

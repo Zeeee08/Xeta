@@ -12,6 +12,8 @@ TABLES = {
     "olist_orders": ("olist_orders_dataset.csv", {
         "order_id": String(32), "order_status": String(20),
         "order_purchase_timestamp": DateTime(),
+        "order_approved_at": DateTime(),
+        "order_delivered_carrier_date": DateTime(),
         "order_delivered_customer_date": DateTime(),
         "order_estimated_delivery_date": DateTime(),
     }),
