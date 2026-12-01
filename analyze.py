@@ -76,7 +76,7 @@ def fit_models(orders):
     }
 
 
-def export_dashboard(orders, clean):
+def export_dashboard(orders, clean, categories, delays, model):
     """Export a small browsable set of public orders and full-dataset charts."""
     status_labels = {
         "created": "Preparing", "approved": "Preparing", "processing": "Preparing",
@@ -113,6 +113,22 @@ def export_dashboard(orders, clean):
         "ratedOrders": len(clean),
         "ratingCounts": [int(clean["review_score"].eq(score).sum()) for score in range(1, 6)],
         "timingCounts": [int(clean["is_late"].eq(value).sum()) for value in (0, 1)],
+        "lateLowRatingRate": float(clean.loc[clean["is_late"].eq(1), "low_rating"].mean()),
+        "onTimeLowRatingRate": float(clean.loc[clean["is_late"].eq(0), "low_rating"].mean()),
+        "categorySummary": [
+            {"name": name, "orders": int(row.orders), "lowRate": float(row.low_rate)}
+            for name, row in categories.nlargest(5, "orders").iterrows()
+        ],
+        "delaySummary": [
+            {"name": str(name), "orders": int(row.orders), "lowRate": float(row.low_rate)}
+            for name, row in delays.iterrows()
+        ],
+        "model": {
+            "detailsAuc": model["results"][0][1],
+            "deliveryAuc": model["results"][1][1],
+            "testOrders": model["test_count"],
+            "cutoff": model["cutoff"].isoformat(),
+        },
     }
     target = ROOT / "dashboard" / "public" / "analysis.json"
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -154,7 +170,7 @@ def main():
     delays = compare_groups(clean, "delay_group")
     model = fit_models(clean)
     report = write_report(output, len(orders), clean, timing, delays, categories, sellers, model)
-    export_dashboard(orders, clean)
+    export_dashboard(orders, clean, categories, delays, model)
     print(f"Analyzed {len(clean):,} of {len(orders):,} orders.")
     print(f"Report: {report}")
 

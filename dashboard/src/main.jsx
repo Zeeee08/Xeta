@@ -244,8 +244,12 @@ function OrderDetails({ order, saved, saveRating }) {
 function Insights({ data }) {
   const peak = Math.max(...data.ratingCounts)
   return <section id="insights" aria-labelledby="insights-title">
-    <div className="section-title"><h2 id="insights-title">Delivery insights</h2>
+    <div className="section-title"><h2 id="insights-title">Customer satisfaction analysis</h2>
       <p>Based on {number.format(data.ratedOrders)} delivered Olist orders with usable dates, item data, and reviews.</p></div>
+    <div className="insight-callout">
+      <strong>Late delivery is linked with lower satisfaction</strong>
+      <span>{percent(data.lateLowRatingRate)} of late orders received 1–2 stars, compared with {percent(data.onTimeLowRatingRate)} of orders delivered on time or early.</span>
+    </div>
     <div className="insight-grid">
       <article className="card chart-card">
         <h3>Did orders arrive on time?</h3>
@@ -271,6 +275,25 @@ function Insights({ data }) {
           </li>)}
         </ul>
       </article>
+      <article className="card chart-card">
+        <h3>Low ratings by delivery delay</h3>
+        <p>Share of orders with 1–2 stars in each arrival group.</p>
+        <ul className="analysis-bars">{data.delaySummary.map(row =>
+          <li key={row.name}><span>{row.name}</span><div className="chart-track" aria-hidden="true"><i style={{width: percent(row.lowRate)}} /></div><strong>{percent(row.lowRate)}</strong></li>
+        )}</ul>
+      </article>
+      <article className="card chart-card">
+        <h3>Most ordered categories</h3>
+        <p>Low-rating rate among single-category orders.</p>
+        <ul className="analysis-bars">{data.categorySummary.map(row =>
+          <li key={row.name}><span>{categoryName(row.name)}</span><div className="chart-track" aria-hidden="true"><i style={{width: percent(row.lowRate)}} /></div><strong>{percent(row.lowRate)}</strong></li>
+        )}</ul>
+      </article>
+    </div>
+    <div className="card methods-card">
+      <h3>What the model adds</h3>
+      <p>A logistic regression trained on earlier orders and tested on {number.format(data.model.testOrders)} later orders improved its ROC AUC from {data.model.detailsAuc.toFixed(3)} to {data.model.deliveryAuc.toFixed(3)} when delivery lateness was included. This measures association after delivery, not a causal effect or a prediction available at checkout.</p>
+      <p>SQL joins orders, items, products, categories, and reviews. Python cleans dates, calculates the metrics, and evaluates the model on a later time period. This repeatable pipeline replaces manual spreadsheet aggregation. The category and seller summaries can be opened as CSV files in Excel.</p>
     </div>
   </section>
 }
@@ -334,15 +357,15 @@ function App() {
   return <>
     <header className="site-header">
       <div className="shell">
-        <a className="brand" href="#overview"><span><Package size={21} aria-hidden="true" /></span> ParcelTrack</a>
-        <nav aria-label="Main navigation"><a href="#orders">Orders</a><a href="#insights"><BarChart3 size={16} aria-hidden="true" /> Insights</a></nav>
+        <a className="brand" href="#overview"><span><Package size={21} aria-hidden="true" /></span> Xeta</a>
+        <nav aria-label="Main navigation"><a href="#insights"><BarChart3 size={16} aria-hidden="true" /> Analysis</a><a href="#orders">Example orders</a></nav>
       </div>
     </header>
     <main className="shell" id="overview">
       <section className="hero">
         <div className="hero-content">
-          <h1>Track your orders</h1>
-          <p>Follow a delivery from purchase to doorstep, then rate your experience.</p>
+          <h1>Customer satisfaction in e-commerce</h1>
+          <p>Explore how delivery performance and product categories relate to customer reviews, then inspect example order journeys.</p>
           <OrderSearch orders={orders} query={query} onSearch={runSearch} onChange={value => {
             setQuery(value); setStatus(''); setPage(0)
           }} />
@@ -374,6 +397,7 @@ function App() {
           <div className="card"><span><Truck size={20} aria-hidden="true" /></span><div><dt>On time or early</dt><dd>{percent(data.onTimeRate)}</dd></div></div>
           <div className="card"><span><Star size={20} aria-hidden="true" /></span><div><dt>Average customer rating</dt><dd>{data.averageRating.toFixed(1)} <small>/ 5</small></dd></div></div>
         </dl>
+        <Insights data={data} />
         <div className="tracking-grid" id="orders">
           <OrderList filtered={filtered} statuses={statuses} selectedId={selectedId} onSelect={id => {
             setSelectedId(id)
@@ -381,9 +405,8 @@ function App() {
           }} status={status} setStatus={setStatus} page={page} setPage={setPage} />
           {selectedOrder && <OrderDetails order={selectedOrder} saved={ratings[selectedOrder.id]} saveRating={saveRating} />}
         </div>
-        <Insights data={data} />
       </>}
-      <footer><a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce">Olist dataset source</a></footer>
+      <footer>Historical Olist orders, 2016–2018 · <a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce">Dataset source</a></footer>
     </main>
   </>
 }

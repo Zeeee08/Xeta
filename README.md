@@ -1,32 +1,47 @@
-# ParcelTrack
+# Xeta · E-commerce customer satisfaction analysis
 
-ParcelTrack is a first-semester React project for exploring historical orders.
-Search by order number or product category, check the delivery timeline, and
-leave a practice rating. The insights charts summarize the original Olist data.
+Xeta is a first-semester project using MySQL, Python and React to investigate
+how delivery delays, product categories and sellers relate to customer reviews
+in e-commerce. The dashboard visualizes the analysis and lets visitors inspect
+historical example orders. The repeatable pipeline also exports CSV summaries
+that open in Excel.
+
+## Results
+
+The source contains 99,441 orders. The analysis uses 95,824 delivered orders
+with usable dates, item data and a review. Late orders received 1–2 stars
+62.4% of the time, versus 9.3% for orders delivered on time or early. In a
+test on later orders, adding delivery lateness increased the logistic model's
+ROC AUC from 0.616 to 0.696. These are associations in historical data.
+Delivery lateness is known after purchase, so the second model is an
+explanatory comparison.
 
 ## Screenshots
 
 ### Order search
 
-![ParcelTrack search screen with an example order shortcut and delivery summary](docs/screenshots/parceltrack-overview.jpg)
+![Xeta overview and example order search](docs/screenshots/xeta-overview.jpg)
 
 ### Delivery timeline and ratings
 
-![A delivered order with dated milestones, a copyable order number, and a five-star rating form](docs/screenshots/parceltrack-tracking.jpg)
+![An example order with delivery milestones and a practice rating form](docs/screenshots/xeta-order-example.jpg)
 
 ### Delivery insights
 
-![Charts comparing late and on-time deliveries and showing the distribution of customer ratings](docs/screenshots/parceltrack-insights.jpg)
+![Xeta charts for delivery timing, ratings, product categories and model results](docs/screenshots/xeta-analysis.jpg)
 
 ## About the data
 
-This bachelor’s data analysis project asks whether delivery delays, product
-categories and sellers are associated with 1–2 star reviews. It uses the
-[Brazilian E-Commerce Public Dataset published by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce).
+The [Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+contains anonymized orders from 2016–2018. Product names are not available in
+the data, so the interface displays product categories.
 
-MySQL joins five CSV tables into one row per order. Python cleans the results,
-compares low-rating rates and fits logistic regression. The HTML report contains
-the results, a chart and downloadable category and seller summaries.
+MySQL joins orders, items, products, categories and reviews. The SQL aggregates
+items before joining and selects one review per order, preventing multi-item
+orders from inflating metrics. Python filters records with missing or invalid
+values, defines lateness by the promised calendar date, calculates category
+and seller rates, and trains logistic regression using a chronological split.
+The HTML report and CSV files provide an independent view of the results.
 
 ## Run from VS Code on macOS
 
@@ -79,7 +94,7 @@ before the database step.
    report with `python analyze.py --reuse-db`. Use `docker compose stop`
    to stop the Docker database while keeping its imported data.
 
-## Run the React order tracker
+## Run the React dashboard
 
 Try order `35A972D7`, or type `elec` to see the Electronics suggestion.
 You can use the short number from the order list or copy the full number from
@@ -110,7 +125,7 @@ the dashboard. Rebuild if you are serving the production build.
 - `analyze.py` creates the analysis cohort, calculates group rates and tests
   logistic regression on later orders.
 - `report.py` generates `reports/index.html`.
-- `dashboard/src/main.jsx` renders the order tracker and charts.
+- `dashboard/src/main.jsx` renders the Xeta dashboard and example order tracker.
 
 Low ratings are 1 or 2 stars. Late delivery means arrival after the promised
 calendar date. The sample includes delivered orders with valid dates, items
@@ -129,7 +144,7 @@ git status
 git remote -v
 git add .gitignore .env.example compose.yaml requirements.txt database.py orders.sql analyze.py report.py README.md dashboard docs/screenshots
 git diff --cached --stat
-git commit -m "Build Olist delivery and ratings analysis"
+git commit -m "Improve Xeta customer satisfaction analysis"
 git push -u origin main
 ```
 
